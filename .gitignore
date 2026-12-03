@@ -22,9 +22,6 @@ __pycache__/
 .ipynb_checkpoints/
 **/.ipynb_checkpoints/
 
-# Raw document corpus (large/copyrighted PDFs — see README for setup)
-data/raw/
-
 # Persisted vector stores (large binary index — regenerate via notebooks/rag_pipeline.ipynb)
 backend/data/vector_store/*
 !backend/data/vector_store/.gitkeep

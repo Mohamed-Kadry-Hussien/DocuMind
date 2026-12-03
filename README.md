@@ -118,25 +118,26 @@ DocuMind/
 
 ### Domain
 
-The project is a **topic-based Academic Study Assistant** designed to index textbooks and notes by subject. The initial topic implemented is **Computer Networks**,
+The project is a **topic-based Academic Study Assistant** designed to index textbooks and study notes by subject. The initial topic implemented is **Computer Networks**.
 
 ### Dataset & Processing
 
-- **Source Corpus (Initial Topic — `computer_networks`):** 2 digitally generated PDF textbooks (text-extractable directly with `pypdf` — **no OCR or Computer Vision** required):
-  - `Computer Networks, Fourth Edition, by Andrew S. Tanenbaum, Prentice Hall, 2003.pdf` — **665 total pages** (661 kept, 4 low-text skipped, 0 failed)
-  - `computer_network_introduction.pdf` — **285 total pages** (279 kept, 6 low-text skipped, 0 failed)
-- **Total Volume:** **950 total pages** (**940 content pages** retained after filtering blank/cover pages under 50 characters).
-- **Text Cleaning:** Rejoins line-break hyphenated words (`net-\nwork` → `network`), strips standalone page-number footers (e.g., `18`, `37`, `158`), and strips both alternating running-header formats (`468 CHAPTER 6 • THE LINK LAYER AND LANS` and `6.3 • MULTIPLE ACCESS LINKS AND PROTOCOLS 467`) while capturing chapter names as metadata.
-- **Hybrid Chunking Strategy:** Detects Chapter and numbered Section headings across pages, splits large sections into **`1000`-character** chunks with **`150`-character** intra-section overlap (snapped to paragraph/sentence/word boundaries), and prepends `[Chapter: ... | Section: ...]` to preserve context.
-- **Stored Metadata:** Each chunk stores `source`, `topic`, `chapter`, `section`, `page`, `page_end`, and `chunk_index`.
-- **Embedding Model:** `all-MiniLM-L6-v2` (normalized cosine embeddings persisted in ChromaDB).
+- **Source Corpus (Initial Topic — `computer_networks`):** 2 digitally generated PDF textbooks (text-extractable directly with `pypdf`, with **no OCR or Computer Vision** required):
+  - `Computer Networks, Fourth Edition, by Andrew S. Tanenbaum, Prentice Hall, 2003.pdf` — **665 total pages**
+  - `computer_network_introduction.pdf` — **285 total pages**
+- **Total Volume:** **950 total pages**
+- **Text Cleaning:** Normalizes whitespace, rejoins words split by line-break hyphenation, filters out empty or low-text pages, and removes recurring page-number footers and running page headers while retaining chapter titles as metadata.
+- **Hybrid Chunking Strategy:** Detects chapter and section boundaries across pages, splits large sections into fixed-size chunks with intra-section overlap along natural text boundaries, and preserves structural chapter/section context with every chunk.
+- **Stored Metadata:** Each chunk stores its source filename, topic, chapter, section, page range, and chunk index for accurate citations and topic-based filtering.
+- **Embedding Model:** `all-MiniLM-L6-v2` (Sentence Transformers) generating normalized cosine embeddings persisted in **ChromaDB**.
 
 ### Obtaining & Placing the Data
 
-Because the textbooks are copyrighted and large, `data/raw/` is not committed to GitHub. To build the index locally:
+The raw source documents are included directly in the **`data/raw/`** directory of this GitHub repository (under `data/raw/computer_networks/`).
 
-1. Place your Computer Networks PDFs (or `.txt` lecture notes) inside `data/raw/computer_networks/` (or create additional topic folders under `data/raw/<topic_name>/`).
-2. Run `notebooks/rag_pipeline.ipynb` top-to-bottom to generate `backend/data/vector_store/`.
+1. After cloning the repository, the Computer Networks textbooks are already available in `data/raw/computer_networks/`.
+2. To add a new study subject, create a new subfolder under `data/raw/<topic_name>/` and place your PDF or `.txt` files inside it.
+3. Run `notebooks/rag_pipeline.ipynb` top-to-bottom to build and persist the vector store in `backend/data/vector_store/`.
 
 ## 6. Installation and Setup
 
@@ -177,9 +178,10 @@ Install backend and frontend dependencies into your activated `.venv`:
 ```bash
 pip install -r backend/requirements.txt
 pip install -r frontend/requirements.txt
+pip install -r requirements.txt
 ```
 
-_(To also run the Phase 2 notebook to build `backend/data/vector_store/` from your PDFs, install notebook tools: `pip install jupyter pandas numpy pypdf` and run `notebooks/rag_pipeline.ipynb` with **Kernel → Restart & Run All**.)_
+_(To build the vector store from the PDFs, open `notebooks/rag_pipeline.ipynb`, select your `.venv` virtual environment as the kernel, and run all cells (**Run All** / **Kernel → Restart & Run All**). This will automatically generate the persisted ChromaDB database and `config.json` inside `backend/data/vector_store/`.)_\_
 
 ### Configure Environment Variables
 
@@ -213,7 +215,6 @@ From the project root (with `.venv` activated and `backend/data/vector_store/` p
 
 ```bash
 cd backend
-pytest -v
 uvicorn app.main:app --reload
 ```
 
@@ -312,51 +313,24 @@ The RAG pipeline was evaluated in Phase 2.6 (`notebooks/rag_pipeline.ipynb`) acr
 3. **Citation Grounding:** Is the answer supported by retrieved chunks rather than outside knowledge?
 4. **Hallucination Refusal:** Does the assistant refuse cleanly when the topic is absent from the books?
 
-|  #  | Question                                                               | Top Retrieved Source                                             | Top Cosine Sim |                                  Result                                  |
-| :-: | :--------------------------------------------------------------------- | :--------------------------------------------------------------- | :------------: | :----------------------------------------------------------------------: |
-|  1  | What are the seven layers of the OSI reference model?                  | Tanenbaum — _1.4.1 The OSI Reference Model_ (p. 37)              |     0.6969     | Partial _(design principles retrieved; full layer list spans next page)_ |
-|  2  | How does the TCP three-way handshake establish a connection?           | Kurose & Ross — _3.5.6 TCP Connection Management_ (p. 237)       |     0.7184     |                                   PASS                                   |
-|  3  | What is the main difference between TCP and UDP?                       | Kurose & Ross — _3.1.2 Overview of the Transport Layer_ (p. 173) |     0.6902     |                                   PASS                                   |
-|  4  | What is the purpose of ARP in a local area network?                    | Tanenbaum — _5.6.3 Internet Control Protocols_ (p. 342)          |     0.6266     |                                   PASS                                   |
-|  5  | How does DNS resolve a domain name to an IP address?                   | Tanenbaum — _7.1 DNS—The Domain Name System_ (p. 444)            |     0.7000     |                                   PASS                                   |
-|  6  | What is the difference between circuit switching and packet switching? | Tanenbaum — _2.5.5 Switching_ (p. 113)                           |     0.7575     |                                   PASS                                   |
-|  7  | How does CSMA/CD handle collisions in Ethernet?                        | Tanenbaum — _4.3.6 Switched Ethernet_ (p. 211)                   |     0.7105     |                                   PASS                                   |
-|  8  | What is the role of the sliding window protocol in flow control?       | Tanenbaum — _3.4 Sliding Window Protocols_ (p. 158)              |     0.6788     |                                   PASS                                   |
-|  9  | How does Dijkstra's shortest path routing algorithm work?              | Tanenbaum — _5.2.5 Link State Routing_ (p. 272)                  |     0.7073     |                                   PASS                                   |
-| 10  | What are the main differences between IPv4 and IPv6?                   | Tanenbaum — _5.6.8 IPv6_ (p. 354)                                |     0.7513     |                                   PASS                                   |
-| 11  | What is the best recipe for baking a chocolate cake? _(Out-of-domain)_ | Low-similarity chunks (properly refused)                         |     0.1629     |                             PASS _(Refused)_                             |
+[docs/screenshots/evaluation_1.png]
 
-_(Full raw answers and retrieved sources are saved in `data/evaluation_results.csv`.)_
+[docs/screenshots/evaluation_2.png]
 
-### Observed Failure Cases & Mitigations
-
-- **Header/footer noise inside chunks:** Standalone page numbers (`18`, `37`, `158`) and alternating running headers initially appeared inside retrieved passages. _Mitigation:_ Added regex-based header and page-number stripping in Phase 2.1 while keeping chapter titles as metadata.
-- **False chapter headings in preface prose:** Sentences such as _"Chapter 2 has been reorganized..."_ initially triggered chapter splits. _Mitigation:_ Tightened `CHAPTER_RE` to require explicit chapter punctuation (`Chapter N. Title`) or ALL-CAPS `CHAPTER N`.
-- **Sources attached to out-of-domain refusals:** Vector search always returns nearest neighbors even at low similarity (`0.16`). _Mitigation:_ Added a `MIN_SIMILARITY = 0.30` gate and refusal check in `GenerationService` so out-of-domain questions return an immediate refusal with `sources = []`.
-
-## 10. Screenshots
-
-> **Note (TODO before final push):** Create `docs/screenshots/`, capture these 4 real screenshots while FastAPI (`:8000`) and Streamlit (`:8501`) are running, save them with the filenames below, and delete this note block.
+## 10. Screenshots of the running app
 
 ### Main Interface (Welcome Screen & Sample Questions)
 
-### Generated Answer with Grouped Book Sources
+[docs/screenshots/main_interface.png]
 
-### API Documentation (FastAPI Swagger UI)
+### First Question
 
-### Additional Features (Multi-Chat Sidebar, Topic Filter & Markdown Export)
+[docs/screenshots/first_question.png]
 
-## 11. Troubleshooting
+### Second Question
 
-- **`Cannot connect to the backend at http://localhost:8000`:** Ensure FastAPI is running (`cd backend && uvicorn app.main:app --reload`) and that `frontend/.env` has `API_BASE_URL=http://localhost:8000`.
-- **Ollama connection error / timeout:** Confirm Ollama is running (`ollama list` or run `ollama serve` in a separate terminal) and that `OLLAMA_MODEL` in `backend/.env` matches a pulled model (`ollama pull llama3.2`).
-- **`Vector store directory not found`:** Run `notebooks/rag_pipeline.ipynb` (**Kernel → Restart & Run All**) after placing your PDFs in `data/raw/computer_networks/` so `backend/data/vector_store/` is populated.
-- **`PermissionError` on Windows when re-running the notebook:** Stop `uvicorn` (`Ctrl+C`) before re-running Section 2.3/2.7 so the ChromaDB SQLite/HNSW files are not locked by another process.
+[docs/screenshots/second_question.png]
 
-## 12. Future Improvements
+### Unknown Question
 
-- **Multi-Subject Expansion:** Add additional subject folders under `data/raw/` (e.g., Operating Systems, Algorithms, Databases) and expose them in the Streamlit topic selector.
-- **Hybrid Search & Reranking:** Combine dense vector search with BM25 keyword retrieval and a cross-encoder reranker to improve multi-page recall (such as full list questions like Q1).
-- **Persistent Chat History:** Store multi-chat sessions in SQLite or JSON so conversations persist across browser refreshes.
-- **Streaming Responses:** Stream tokens from Ollama through FastAPI Server-Sent Events (SSE) into Streamlit for faster perceived response times.
-- **In-App PDF Upload:** Allow students to upload new lecture slides or notes directly from the UI and index them incrementally into ChromaDB.
+[docs/screenshots/unknown_question.png]

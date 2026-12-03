@@ -6,21 +6,28 @@ from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
+REFUSAL_MESSAGE = (
+    "I don't have enough information in the provided study materials to answer that."
+)
+
 SYSTEM_PROMPT = """You are DocuMind, a helpful and knowledgeable Computer Networks study assistant.
 Synthesize the provided context excerpts into ONE clear, cohesive, natural-sounding answer.
 
 Rules:
 1. Base your answer strictly on the provided context. Do NOT add outside facts or invent details.
-2. If the context does not contain enough information to answer, reply only:
+2. If the context does not directly answer the question, reply with ONLY this exact sentence and NOTHING else:
    "I don't have enough information in the provided study materials to answer that."
+   Do NOT summarize the excerpts, do NOT explain what the documents are about, and do NOT list Sources.
 3. Write naturally like a tutor—never say "According to the provided context" or "The excerpts state".
 4. Combine related points from multiple excerpts smoothly into one unified explanation (use concise bullet points when comparing concepts).
 5. Do NOT place inline [Source: ...] tags in the middle of your explanation. Instead, end your response with a clean "**Sources**" section listing only the references you used:
-   - <filename> — <section> (p. <page>)"""
+- <filename> — <section> (p. <page>)"""
 
 
 class GenerationService:
     """Wraps the local Ollama client and builds grounded answers with citations."""
+
+    MIN_SIMILARITY = 0.30  # In-domain questions score ~0.60+; off-topic questions score ~0.15-0.25
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -57,17 +64,28 @@ class GenerationService:
             formatted.append(f"{c['source']}{section} (p. {c['page']})")
         return list(dict.fromkeys(formatted))
 
+    @staticmethod
+    def _is_refusal(answer: str) -> bool:
+        lower = answer.lower()
+        refusal_phrases = (
+            "don't have enough information",
+            "do not have enough information",
+            "do not contain enough information",
+            "does not contain enough information",
+            "not mentioned in the provided",
+        )
+        return any(phrase in lower for phrase in refusal_phrases)
+
     def generate(self, question: str, chunks: list[dict]) -> tuple[str, list[str]]:
         if not self.is_ready:
             raise RuntimeError("GenerationService is not loaded.")
 
-        if not chunks:
-            return (
-                "I don't have enough information in the provided study materials to answer that.",
-                [],
-            )
+        # 1. Drop irrelevant chunks; refuse immediately if nothing matches
+        relevant_chunks = [c for c in chunks if c.get("score", 1.0) >= self.MIN_SIMILARITY]
+        if not relevant_chunks:
+            return REFUSAL_MESSAGE, []
 
-        user_prompt = self.build_prompt(question, chunks)
+        user_prompt = self.build_prompt(question, relevant_chunks)
         response = self.client.chat(
             model=self.settings.ollama_model,
             messages=[
@@ -78,5 +96,10 @@ class GenerationService:
         )
 
         answer = response["message"]["content"].strip()
-        sources = self.format_sources(chunks)
+
+        # 2. If the LLM refuses (even if it rambles afterward), return ONLY the clean refusal
+        if self._is_refusal(answer):
+            return REFUSAL_MESSAGE, []
+
+        sources = self.format_sources(relevant_chunks)
         return answer, sources
