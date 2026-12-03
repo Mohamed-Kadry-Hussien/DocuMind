@@ -313,24 +313,24 @@ The RAG pipeline was evaluated in Phase 2.6 (`notebooks/rag_pipeline.ipynb`) acr
 3. **Citation Grounding:** Is the answer supported by retrieved chunks rather than outside knowledge?
 4. **Hallucination Refusal:** Does the assistant refuse cleanly when the topic is absent from the books?
 
-[docs/screenshots/evaluation_1.png]
+![Evaluation Results - Part 1](docs/screenshots/evaluation_1.png)
 
-[docs/screenshots/evaluation_2.png]
+![Evaluation Results - Part 2](docs/screenshots/evaluation_2.png)
 
-## 10. Screenshots of the running app
+## 10. Screenshots of the Running App
 
 ### Main Interface (Welcome Screen & Sample Questions)
 
-[docs/screenshots/main_interface.png]
+![Main Interface](docs/screenshots/main_interface.png)
 
 ### First Question
 
-[docs/screenshots/first_question.png]
+![First Question](docs/screenshots/first_question.png)
 
 ### Second Question
 
-[docs/screenshots/second_question.png]
+![Second Question](docs/screenshots/second_question.png)
 
 ### Unknown Question
 
-[docs/screenshots/unknown_question.png]
+![Unknown Question](docs/screenshots/unknown_question.png)
