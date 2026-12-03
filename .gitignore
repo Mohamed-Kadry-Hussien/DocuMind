@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & tests
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables & logs
+.env
+**/.env
+*.log
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Large raw corpus & persisted vector stores
+data/vector_store/*
+!data/vector_store/.gitkeep
+backend/data/vector_store/*
+!backend/data/vector_store/.gitkeep
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
