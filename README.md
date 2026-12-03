@@ -1,16 +1,20 @@
-# Computer Networks Study Assistant
+# Student Study Assistant
 
 ## 1. Overview
 
-**Computer Networks Study Assistant** is a local, AI-powered **Retrieval-Augmented Generation (RAG)** web application built to help students study Computer Networks directly from their course textbooks. Instead of relying on an LLM's unverified memory, the assistant retrieves relevant passages from indexed PDF textbooks and generates clear, grounded answers with book, section, and page citations.
+**Student Study Assistant** is a local, AI-powered **Retrieval-Augmented Generation (RAG)** web application designed to help students study and learn from their own educational materials. It allows students to ask questions, explore different subjects, and receive clear, context-aware answers grounded in their provided study resources rather than relying solely on an LLM's general knowledge.
+
+The application is designed to be **topic-independent and extensible**. While it initially uses Computer Networks as its primary study domain, users can add new topics—such as Operating Systems, Databases, or any other subject—and provide the corresponding study materials. The RAG pipeline processes and indexes these materials, enabling the assistant to retrieve relevant information and answer questions based on the newly added content.
 
 ### Key Features
 
-- **Grounded Study Answers:** Retrieves relevant textbook passages via semantic search before generating an answer, minimizing hallucinations and refusing out-of-domain questions.
-- **Book & Page Citations:** Groups cited sources cleanly by book so each textbook name appears once with all referenced pages and sections listed together.
-- **100% Local & Private:** Runs completely offline using **Ollama** (`llama3.2`), **Sentence Transformers**, and a disk-persisted **ChromaDB** vector store.
-- **Multi-Chat Web Interface:** Modern **Streamlit** UI with multiple independent chat sessions, topic filtering, one-click sample questions, live backend health status, and Markdown study-note export.
-- **Extensible by Design:** Uses folder-based `topic` metadata (`data/raw/<topic>/`) so additional subjects (e.g., Operating Systems, Databases) can be added without modifying application code.
+- **Multi-Topic Study Assistant:** Supports multiple academic subjects through topic-based organization, allowing students to switch between subjects and study each one independently.
+- **Custom Data Integration:** Users can add new topics and provide their own supported study materials. The system processes, chunks, embeds, and indexes the content to make it searchable.
+- **Grounded Study Answers:** Retrieves relevant passages from the selected topic before generating answers, helping reduce hallucinations and keeping responses grounded in the provided materials.
+- **Book & Page Citations:** Provides source references, including textbook names, sections, and page numbers, so students can trace answers back to the original study materials.
+- **Local & Private Processing:** Uses **Ollama** (`llama3.2`), **Sentence Transformers**, and a persistent **ChromaDB** vector store to run the AI pipeline locally without relying on external LLM APIs.
+- **Multi-Chat Web Interface:** Provides a **Streamlit** interface with multiple independent chat sessions, topic filtering, sample questions, backend health monitoring, and Markdown study-note export.
+- **Extensible Architecture:** Organizes study materials using topic-based folders and metadata (e.g., `data/raw/<topic>/`), making it possible to expand the knowledge base with additional subjects without redesigning the core RAG architecture.
 
 ## 2. Architecture
 
