@@ -3,26 +3,34 @@
 venv/
 env/
 
-# Python cache & tests
+# Python bytecode & caches
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
+.mypy_cache/
 
-# Environment variables & logs
+# Environment variables & secrets (commit .env.example instead)
 .env
 **/.env
+*.local
+
+# Logs
 *.log
 
-# Jupyter checkpoints
+# Jupyter Notebook checkpoints
 .ipynb_checkpoints/
+**/.ipynb_checkpoints/
 
-# Large raw corpus & persisted vector stores
-data/vector_store/*
-!data/vector_store/.gitkeep
+# Raw document corpus (large/copyrighted PDFs — see README for setup)
+data/raw/
+
+# Persisted vector stores (large binary index — regenerate via notebooks/rag_pipeline.ipynb)
 backend/data/vector_store/*
 !backend/data/vector_store/.gitkeep
 
-# OS / IDE files
+# OS & IDE files
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/
